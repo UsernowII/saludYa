@@ -24,10 +24,12 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response.data,
   (error) => {
-    if (error.response?.status === 401) {
+    const token = localStorage.getItem('token')
+    if (error.response?.status === 401 && error.config?.url !== '/auth/login' &&
+        token && error.config?.headers?.Authorization === `Bearer ${token}`) {
       localStorage.removeItem('token')
       localStorage.removeItem('user')
-      window.location.href = '/login'
+      window.dispatchEvent(new Event('saludya:session-ended'))
     }
     return Promise.reject(error)
   }

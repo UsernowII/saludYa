@@ -914,3 +914,153 @@ input, select, textarea {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
+
+/* The bottom navigation stays reachable on phones. On wider screens it sits below the header. */
+.page {
+  --nav-height: calc(64px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(var(--nav-height) + var(--space-4));
+}
+.page--no-nav { padding-bottom: var(--space-6); }
+.page-content { width: 100%; max-width: 1120px; margin-inline: auto; min-width: 0; }
+.booking-content { max-width: 720px; }
+.content-pad { padding: var(--space-4); }
+.bottom-nav { height: var(--nav-height); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.bottom-nav__item[aria-current='page'] { font-weight: 700; }
+.appbar .avatar { width: 44px; height: 44px; }
+.appbar__back { min-width: 44px; min-height: 44px; }
+.time-slot { min-height: 44px; min-width: 64px; }
+.appt-card__header { flex-wrap: wrap; gap: var(--space-2); }
+.appt-card__actions { flex-wrap: wrap; }
+.appt-card__actions .btn { min-height: 44px; }
+.specialty-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.specialty-card, .confirm-row__value, .credential-card, .profile-details, .record-list { overflow-wrap: anywhere; }
+
+fieldset { border: 0; min-inline-size: 0; }
+fieldset legend { margin-bottom: var(--space-2); font-weight: 600; }
+.input-group input[type='number'],
+.input-group textarea {
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-3);
+  background: var(--white);
+  color: var(--gray-900);
+  border: 1px solid var(--gray-300);
+  border-radius: var(--radius-md);
+  font: inherit;
+}
+.input-group input[type='date'], .input-group input[type='time'] { min-width: 0; }
+.input-group textarea { resize: vertical; }
+:focus-visible { outline: 2px solid var(--primary-700); outline-offset: 2px; }
+
+.management-grid, .agenda-toolbar { display: grid; gap: var(--space-4); }
+.management-grid { align-items: start; }
+.agenda-toolbar { margin-bottom: var(--space-5); }
+.agenda-toolbar .input-group { margin: 0; }
+.kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin-bottom: var(--space-6); }
+
+.schedule-day { padding: var(--space-2) 0; border-top: 1px solid var(--gray-200); }
+.check-label { display: flex; align-items: center; gap: var(--space-2); font-weight: 600; min-height: 44px; }
+.check-label input { width: 20px; height: 20px; accent-color: var(--primary-700); }
+.schedule-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.schedule-fields .input-group { font-size: .875rem; margin-bottom: var(--space-2); }
+.record-list { list-style: none; }
+.record-list li { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); padding: var(--space-3) 0; border-top: 1px solid var(--gray-200); }
+.record-list li .btn { min-height: 44px; }
+.profile-details { display: grid; gap: var(--space-3); }
+.profile-details dt { font-size: .875rem; color: var(--gray-600); }
+.sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (min-width: 700px) {
+  .page { display: flex; flex-direction: column; padding-bottom: var(--space-8); }
+  .appbar { padding-inline: max(var(--space-6), calc((100% - 1120px) / 2)); }
+  .page > .bottom-nav { position: sticky; top: 76px; order: -1; z-index: 90; bottom: auto; height: 52px; padding: 0 max(var(--space-6), calc((100% - 1000px) / 2)); }
+  .page > .appbar { order: -2; }
+  .bottom-nav__item { flex-direction: row; gap: var(--space-2); font-size: .875rem; }
+  .content-pad { padding: var(--space-6); }
+  .specialty-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .agenda-toolbar { grid-template-columns: minmax(0, 16rem) auto; justify-content: space-between; align-items: end; }
+  .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (min-width: 900px) {
+  .management-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .schedule-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.admin-nav {
+  margin: 0 auto;
+  width: 100%;
+  max-width: 1120px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) 0;
+}
+.admin-nav a {
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--white);
+  color: var(--gray-700);
+  text-decoration: none;
+  font-weight: 600;
+}
+.admin-nav a[aria-current='page'] { color: var(--primary-700); background: var(--primary-100); }
+.reception-toolbar { display: grid; gap: var(--space-3); margin-bottom: var(--space-5); }
+.reception-toolbar .input-group { margin: 0; }
+.inline-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.badge--no_show { color: var(--warning-600); background: var(--warning-100); }
+.badge--rescheduled { color: var(--primary-700); background: var(--primary-100); }
+.booking-link { display: block; overflow-wrap: anywhere; margin-bottom: var(--space-2); }
+@media (min-width: 700px) {
+  .admin-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); padding-inline: var(--space-6); }
+  .reception-toolbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; }
+}
+
+.recovery-page {
+  background: radial-gradient(ellipse at 20% 12%, var(--primary-100), transparent 52%), var(--bg-neutral);
+}
+.recovery-panel {
+  max-width: 31rem;
+  padding: clamp(var(--space-4), 6vw, var(--space-8));
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+  background: var(--white);
+}
+.recovery-brand { color: var(--primary-700); font-weight: 700; margin-bottom: var(--space-3); }
+.recovery-panel h1 { font-size: clamp(1.45rem, 6vw, 1.9rem); line-height: 1.2; margin-bottom: var(--space-3); }
+.recovery-links { display: grid; gap: var(--space-2); }
+.login-help { text-align: right; margin-top: var(--space-1); margin-bottom: var(--space-2); font-size: .9rem; }
+.login-help a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--primary-700); }
+.workspace-panel { border-top: 3px solid var(--primary-400); }
+.workspace-panel__header, .report-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
+.workspace-panel__header .section-title, .report-heading .section-title { margin: 0; }
+.setting-switch { padding: var(--space-3); background: var(--primary-50); border-radius: var(--radius-md); }
+.setting-switch .check-label { margin-bottom: var(--space-1); }
+.filter-panel { display: grid; gap: var(--space-3); }
+.filter-panel .input-group { margin-bottom: 0; min-width: 0; }
+.report-results { margin-top: var(--space-6); }
+.report-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.report-card { padding: var(--space-4); border: 1px solid var(--gray-200); border-radius: var(--radius-lg); background: var(--white); }
+.report-card p { color: var(--gray-600); font-size: .825rem; line-height: 1.25; }
+.report-card strong { display: block; font-size: clamp(1.25rem, 5vw, 2rem); color: var(--primary-700); margin-top: var(--space-1); }
+.report-table { margin-top: var(--space-4); overflow-x: auto; border: 1px solid var(--gray-200); border-radius: var(--radius-lg); background: var(--white); }
+.report-table table { border-collapse: collapse; width: 100%; text-align: left; font-size: .875rem; }
+.report-table th, .report-table td { padding: var(--space-3); white-space: nowrap; }
+.report-table thead { color: var(--gray-700); background: var(--primary-50); }
+.report-table tbody tr { border-top: 1px solid var(--gray-200); }
+@media (min-width: 490px) {
+  .admin-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .filter-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+}
+@media (min-width: 800px) {
+  .admin-nav { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .filter-panel { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
+  .report-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.doctor-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.profile-details dd { margin: 0; overflow-wrap: anywhere; }

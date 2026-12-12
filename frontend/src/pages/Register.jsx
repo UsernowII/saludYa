@@ -1,11 +1,14 @@
+import { bookingReturn } from '../utils/bookingReturn'
 import React, { useState, useContext } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, useLocation, Link } from 'react-router-dom'
 import { AuthContext } from '../context/AuthContext'
 import { authService } from '../services/authService'
 
 export default function Register() {
-  const { login } = useContext(AuthContext)
+  const { setSession } = useContext(AuthContext)
   const navigate  = useNavigate()
+
+  const resume = bookingReturn(useLocation().state)
 
   const [form, setForm] = useState({
     name:            '',
@@ -25,6 +28,11 @@ export default function Register() {
     e.preventDefault()
     setError('')
 
+    if (!form.name.trim() || !form.email.trim() || !form.phone.trim()) {
+      setError('Completa tu nombre, correo y teléfono.')
+      return
+    }
+
     if (form.password !== form.confirmPassword) {
       setError('Las contraseñas no coinciden.')
       return
@@ -38,16 +46,18 @@ export default function Register() {
     setLoading(true)
     try {
       // Register the new account
-      await authService.register({
+      const session = await authService.register({
         name:     form.name.trim(),
         email:    form.email.trim(),
         phone:    form.phone.trim(),
         password: form.password,
       })
 
-      // Immediately log in with the new credentials
-      await login(form.email.trim(), form.password)
-      navigate('/dashboard', { replace: true })
+      setSession(session)
+      navigate(resume?.returnTo || '/dashboard', {
+        replace: true,
+        state: resume ? { booking: resume.booking } : undefined,
+      })
     } catch (err) {
       const msg =
         err.response?.data?.message ||
@@ -94,7 +104,7 @@ export default function Register() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} noValidate>
+        <form onSubmit={handleSubmit}>
           <div className="input-group">
             <label htmlFor="name">Nombre completo</label>
             <input
@@ -133,6 +143,7 @@ export default function Register() {
               value={form.phone}
               onChange={handleChange}
               autoComplete="tel"
+              required
             />
           </div>
 
@@ -183,7 +194,7 @@ export default function Register() {
 
         <p style={{ textAlign: 'center', marginTop: 'var(--space-6)', fontSize: '0.9375rem', color: 'var(--gray-600)' }}>
           ¿Ya tienes cuenta?{' '}
-          <Link to="/login" style={{ fontWeight: 600 }}>
+          <Link to="/login" state={resume} style={{ fontWeight: 600 }}>
             Iniciar sesión
           </Link>
         </p>

@@ -22,6 +22,8 @@ export function bookingReducer(state, action) {
         ...state,
         step: 3,
         date: action.payload,
+        doctor: null,
+        slot: null,
       }
 
     case 'SELECT_SLOT':

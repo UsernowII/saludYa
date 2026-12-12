@@ -1,3 +1,4 @@
+import { isOpenAppointment } from '../../utils/appointmentStatus'
 import React, { useContext, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AuthContext } from '../../context/AuthContext'
@@ -31,7 +32,7 @@ export default function PatientDashboard() {
             const date = new Date(a.scheduled_at || a.scheduledAt)
             return (
               date > now &&
-              (a.status === 'confirmed' || a.status === 'pending')
+              isOpenAppointment(a)
             )
           })
           .sort((a, b) => {
@@ -56,7 +57,7 @@ export default function PatientDashboard() {
     <div className="page">
       <AppBar title={`Hola, ${firstName}`} />
 
-      <main>
+      <main className="page-content">
         {/* Hero banner */}
         <div className="hero-banner">
           <p className="hero-banner__subtitle">¿Cómo te podemos ayudar hoy?</p>

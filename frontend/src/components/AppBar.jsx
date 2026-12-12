@@ -1,4 +1,6 @@
 import React, { useContext } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { currentPath } from '../utils/portalNavigation'
 import { AuthContext } from '../context/AuthContext'
 
 /**
@@ -11,6 +13,7 @@ import { AuthContext } from '../context/AuthContext'
  */
 export default function AppBar({ title, showBack = false, onBack }) {
   const { user } = useContext(AuthContext)
+  const location = useLocation()
 
   const initial = user?.name ? user.name.charAt(0).toUpperCase() : '?'
 
@@ -34,10 +37,10 @@ export default function AppBar({ title, showBack = false, onBack }) {
 
       {/* Right slot – user avatar */}
       <div className="appbar__right">
-        {user && (
-          <div className="avatar avatar--sm" title={user.name}>
+        {user && location.pathname !== '/profile' && (
+          <Link to="/profile" state={{ from: currentPath(location) }} className="avatar avatar--sm" title={user.name} aria-label="Abrir perfil">
             {initial}
-          </div>
+          </Link>
         )}
       </div>
     </header>

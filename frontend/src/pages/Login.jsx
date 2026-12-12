@@ -1,10 +1,15 @@
+import { homeFor, portalReturn } from '../utils/portalNavigation'
+import { bookingReturn } from '../utils/bookingReturn'
 import React, { useState, useContext } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, useLocation, Link } from 'react-router-dom'
 import { AuthContext } from '../context/AuthContext'
 
 export default function Login() {
   const { login }  = useContext(AuthContext)
   const navigate   = useNavigate()
+
+  const location = useLocation()
+  const resume = bookingReturn(location.state)
 
   const [email,    setEmail]    = useState('')
   const [password, setPassword] = useState('')
@@ -18,12 +23,11 @@ export default function Login() {
 
     try {
       const userData = await login(email, password)
-      const roleRoutes = {
-        patient: '/dashboard',
-        doctor:  '/doctor/dashboard',
-        admin:   '/admin/dashboard',
+      if (resume && userData.role === 'patient') {
+        navigate(resume.returnTo, { replace: true, state: { booking: resume.booking } })
+      } else {
+        navigate(portalReturn(location.state?.from, userData.role) || homeFor(userData.role), { replace: true })
       }
-      navigate(roleRoutes[userData.role] || '/dashboard', { replace: true })
     } catch (err) {
       const msg =
         err.response?.data?.message ||
@@ -63,6 +67,8 @@ export default function Login() {
           </p>
         </div>
 
+        {location.state?.notice && <p className="alert alert--success" role="status">{location.state.notice}</p>}
+
         {/* Error alert */}
         {error && (
           <div className="alert alert--error" role="alert">
@@ -98,6 +104,10 @@ export default function Login() {
             />
           </div>
 
+          <div className="login-help">
+            <Link to="/forgot-password" state={resume}>¿Olvidaste tu contraseña?</Link>
+          </div>
+
           <button
             type="submit"
             className="btn btn--primary btn--block btn--lg"
@@ -117,7 +127,7 @@ export default function Login() {
 
         <p style={{ textAlign: 'center', marginTop: 'var(--space-6)', fontSize: '0.9375rem', color: 'var(--gray-600)' }}>
           ¿No tienes cuenta?{' '}
-          <Link to="/register" style={{ fontWeight: 600 }}>
+          <Link to="/register" state={resume} style={{ fontWeight: 600 }}>
             Regístrate
           </Link>
         </p>

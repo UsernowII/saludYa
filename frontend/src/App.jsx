@@ -1,7 +1,21 @@
 import React from 'react'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, createRoutesFromElements, useRoutes, Route } from 'react-router-dom'
 
 import PrivateRoute from './components/PrivateRoute'
+import { GuestRoute, RouteMessage, StartRoute, RouteAlias } from './components/RouteMessages'
+import AppointmentDetail from './pages/AppointmentDetail'
+import DoctorDetail from './pages/admin/DoctorDetail'
+import PatientDetail from './pages/admin/PatientDetail'
+import Profile from './pages/Profile'
+import PublicBooking from './pages/PublicBooking'
+import Reschedule from './pages/patient/Reschedule'
+import Availability from './pages/doctor/Availability'
+import Doctors from './pages/admin/Doctors'
+import Agenda from './pages/admin/Agenda'
+import Patients from './pages/admin/Patients'
+import Settings from './pages/admin/Settings'
+import Reports from './pages/admin/Reports'
+import { ForgotPassword, ResetPassword } from './pages/PasswordRecovery'
 
 // Public pages
 import Login    from './pages/Login'
@@ -18,92 +32,61 @@ import DoctorDashboard from './pages/doctor/Dashboard'
 // Admin pages
 import AdminDashboard from './pages/admin/Dashboard'
 
-function Unauthorized() {
-  return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 'var(--space-4)',
-        padding: 'var(--space-8)',
-        textAlign: 'center',
-      }}
-    >
-      <div style={{ fontSize: '3rem' }}>🔒</div>
-      <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--gray-900)' }}>
-        No autorizado
-      </h1>
-      <p style={{ color: 'var(--gray-500)' }}>
-        No tienes permiso para acceder a esta sección.
-      </p>
-      <a href="/login" className="btn btn--primary">
-        Volver al inicio
-      </a>
-    </div>
-  )
+export const routeTree = createRoutesFromElements(
+  <>
+
+    {/* ── Public routes ───────────────────────────── */}
+    <Route path="/login"    element={<GuestRoute><Login /></GuestRoute>} />
+    <Route path="/consultorios/:slug/reservar" element={<PublicBooking />} />
+    <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
+    <Route path="/forgot-password" element={<ForgotPassword />} />
+    <Route path="/reset-password" element={<ResetPassword />} />
+    <Route path="/unauthorized" element={<RouteMessage unauthorized />} />
+
+    <Route element={<PrivateRoute />}>
+      <Route path="/profile" element={<Profile />} />
+    </Route>
+
+    {/* ── Patient routes ──────────────────────────── */}
+    <Route element={<PrivateRoute allowedRoles={['patient']} />}>
+      <Route path="/dashboard"           element={<PatientDashboard />} />
+      <Route path="/appointments"        element={<MyAppointments />} />
+      <Route path="/appointments/:id/reschedule" element={<Reschedule />} />
+      <Route path="/appointments/book"   element={<BookAppointment />} />
+    </Route>
+
+    {/* ── Doctor routes ───────────────────────────── */}
+    <Route element={<PrivateRoute allowedRoles={['doctor']} />}>
+      <Route path="/doctor" element={<RouteAlias to="/doctor/dashboard" />} />
+      <Route path="/doctor/agenda" element={<RouteAlias to="/doctor/dashboard" />} />
+      <Route path="/doctor/citas/:id" element={<AppointmentDetail />} />
+      <Route path="/doctor/availability" element={<Availability />} />
+      <Route path="/doctor/dashboard" element={<DoctorDashboard />} />
+    </Route>
+
+    {/* ── Admin routes ────────────────────────────── */}
+    <Route element={<PrivateRoute allowedRoles={['admin']} />}>
+      <Route path="/admin" element={<RouteAlias to="/admin/dashboard" />} />
+      <Route path="/admin/agenda/:id" element={<AppointmentDetail admin />} />
+      <Route path="/admin/doctors/:id" element={<DoctorDetail />} />
+      <Route path="/admin/pacientes/:id" element={<PatientDetail />} />
+      <Route path="/admin/agenda" element={<Agenda />} />
+      <Route path="/admin/pacientes" element={<Patients />} />
+      <Route path="/admin/doctors" element={<Doctors />} />
+      <Route path="/admin/configuracion" element={<Settings />} />
+      <Route path="/admin/informes" element={<Reports />} />
+      <Route path="/admin/dashboard" element={<AdminDashboard />} />
+    </Route>
+
+    <Route path="/" element={<StartRoute />} />
+    <Route path="*" element={<RouteMessage />} />
+  </>
+)
+
+function AppRoutes() {
+  return useRoutes(routeTree)
 }
 
 export default function App() {
-  return (
-    <BrowserRouter>
-      <Routes>
-
-        {/* ── Public routes ───────────────────────────── */}
-        <Route path="/login"    element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/unauthorized" element={<Unauthorized />} />
-
-        {/* ── Patient routes ──────────────────────────── */}
-        <Route element={<PrivateRoute allowedRoles={['patient']} />}>
-          <Route path="/dashboard"           element={<PatientDashboard />} />
-          <Route path="/appointments"        element={<MyAppointments />} />
-          <Route path="/appointments/book"   element={<BookAppointment />} />
-        </Route>
-
-        {/* ── Doctor routes ───────────────────────────── */}
-        <Route element={<PrivateRoute allowedRoles={['doctor']} />}>
-          <Route path="/doctor/dashboard" element={<DoctorDashboard />} />
-        </Route>
-
-        {/* ── Admin routes ────────────────────────────── */}
-        <Route element={<PrivateRoute allowedRoles={['admin']} />}>
-          <Route path="/admin/dashboard" element={<AdminDashboard />} />
-        </Route>
-
-        {/* ── Default redirect ───────────────────────── */}
-        <Route path="/" element={<Navigate to="/login" replace />} />
-
-        {/* ── Catch-all 404 ──────────────────────────── */}
-        <Route
-          path="*"
-          element={
-            <div
-              style={{
-                minHeight: '100vh',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 'var(--space-4)',
-                padding: 'var(--space-8)',
-                textAlign: 'center',
-              }}
-            >
-              <div style={{ fontSize: '3rem' }}>🔍</div>
-              <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--gray-900)' }}>
-                Página no encontrada
-              </h1>
-              <a href="/login" className="btn btn--primary">
-                Ir al inicio
-              </a>
-            </div>
-          }
-        />
-
-      </Routes>
-    </BrowserRouter>
-  )
+  return <BrowserRouter><AppRoutes /></BrowserRouter>
 }

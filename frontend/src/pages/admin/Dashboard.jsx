@@ -1,23 +1,35 @@
 import React, { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
+import BookingLink from '../../components/BookingLink'
+import { bogotaToday, formatDateOnly } from '../../utils/appointmentTime'
 import { appointmentService } from '../../services/appointmentService'
 import AppBar from '../../components/AppBar'
+import AdminNav from '../../components/AdminNav'
+import { adminService } from '../../services/adminService'
 
 const INITIAL_METRICS = {
   total:      null,
   confirmed:  null,
   cancelled:  null,
-  rate:       null,
+  attended:   null,
+  absent:     null,
 }
 
 export default function AdminDashboard() {
-  const navigate = useNavigate()
-
   const [metrics, setMetrics] = useState(INITIAL_METRICS)
   const [loading, setLoading] = useState(true)
   const [error, setError]     = useState('')
+  const [clinic, setClinic] = useState(null)
+  const [clinicError, setClinicError] = useState(false)
 
-  const todayLabel = new Date().toLocaleDateString('es-CO', {
+  useEffect(() => {
+    let stale = false
+    adminService.getClinic().then((data) => { if (!stale) setClinic(data) })
+      .catch(() => { if (!stale) setClinicError(true) })
+    return () => { stale = true }
+  }, [])
+
+  const todayLabel = formatDateOnly(bogotaToday(), {
     weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
   })
 
@@ -32,7 +44,8 @@ export default function AdminDashboard() {
             total:     data?.totalToday     ?? 0,
             confirmed: data?.confirmedToday ?? 0,
             cancelled: data?.cancelledToday ?? 0,
-            rate:      `${data?.cancellationRate ?? 0}%`,
+            attended:  data?.completedToday ?? 0,
+            absent:    data?.noShowToday ?? 0,
           })
         }
       } catch {
@@ -63,21 +76,23 @@ export default function AdminDashboard() {
       color: 'var(--error-600)',
     },
     {
-      label: 'Tasa cancelación',
-      value: loading ? '…' : (metrics.rate ?? '—'),
+      label: 'Atendidas',
+      value: loading ? '…' : (metrics.attended ?? '—'),
+      color: 'var(--success-600)',
+    },
+    {
+      label: 'Inasistencias',
+      value: loading ? '…' : (metrics.absent ?? '—'),
       color: 'var(--warning-600)',
     },
   ]
 
-  const handleManageDoctors = () => {
-    navigate('/admin/doctors')
-  }
-
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: 'var(--bg-neutral)' }}>
-      <AppBar title="Dashboard" />
+    <div className="page page--no-nav">
+      <AppBar title={clinic?.name || 'Administración'} />
+      <AdminNav />
 
-      <main style={{ padding: 'var(--space-4)' }}>
+      <main className="page-content content-pad">
         {/* Date header */}
         <p
           style={{
@@ -97,14 +112,7 @@ export default function AdminDashboard() {
 
         {/* KPI grid */}
         <h2 className="section-title">Resumen del día</h2>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(2, 1fr)',
-            gap: 'var(--space-3)',
-            marginBottom: 'var(--space-6)',
-          }}
-        >
+        <div className="kpi-grid">
           {kpis.map(({ label, value, color }) => (
             <div
               key={label}
@@ -117,28 +125,27 @@ export default function AdminDashboard() {
           ))}
         </div>
 
-        {/* Management actions */}
-        <h2 className="section-title">Administración</h2>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-          <button
-            className="btn btn--primary btn--block"
-            onClick={handleManageDoctors}
-          >
-            👨‍⚕️ Gestionar médicos
-          </button>
-          <button
-            className="btn btn--secondary btn--block"
-            onClick={() => alert('Gestión de pacientes próximamente disponible.')}
-          >
-            🧑‍🤝‍🧑 Gestionar pacientes
-          </button>
-          <button
-            className="btn btn--secondary btn--block"
-            onClick={() => alert('Reportes próximamente disponibles.')}
-          >
-            📊 Ver reportes
-          </button>
-        </div>
+        {clinicError && <p className="alert alert--error" role="alert">No se pudo cargar la configuración del consultorio.</p>}
+        {clinic && (
+          <div className="management-grid">
+            <section className="card workspace-panel">
+              <header className="workspace-panel__header">
+                <h2 className="section-title">Reservas en línea</h2>
+                <span className={`badge badge--${clinic.public_booking ? 'confirmed' : 'pending'}`}>{clinic.public_booking ? 'Activas' : 'Pausadas'}</span>
+              </header>
+              {clinic.public_booking
+                ? <BookingLink slug={clinic.slug} />
+                : <Link className="btn btn--secondary" to="/admin/configuracion">Configurar reservas</Link>}
+            </section>
+            <section className="card workspace-panel">
+              <h2 className="section-title">Operación del consultorio</h2>
+              <div className="inline-actions">
+                <Link className="btn btn--primary" to="/admin/agenda">Abrir agenda</Link>
+                <Link className="btn btn--secondary" to="/admin/informes">Consultar informes</Link>
+              </div>
+            </section>
+          </div>
+        )}
       </main>
     </div>
   )

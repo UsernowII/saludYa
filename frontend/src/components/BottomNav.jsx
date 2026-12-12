@@ -13,8 +13,7 @@ export default function BottomNav() {
   const navigate = useNavigate()
 
   const isActive = (path) => {
-    if (path === '/dashboard') return location.pathname === '/dashboard'
-    return location.pathname.startsWith(path)
+    return location.pathname === path || (path === '/appointments' && location.pathname.endsWith('/reschedule'))
   }
 
   return (

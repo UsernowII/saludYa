@@ -1,22 +1,20 @@
 import React from 'react'
+import { BOGOTA } from '../utils/appointmentTime'
 
-const STATUS_LABELS = {
-  confirmed:  'Confirmada',
-  pending:    'Pendiente',
-  cancelled:  'Cancelada',
-  completed:  'Completada',
-}
+import { APPOINTMENT_STATUS, isOpenAppointment } from '../utils/appointmentStatus'
 
 function formatDate(dateStr) {
   const date = new Date(dateStr)
   const dateFormatted = date.toLocaleDateString('es-CO', {
     weekday: 'long',
+    timeZone: BOGOTA,
     year:    'numeric',
     month:   'long',
     day:     'numeric',
   })
   const timeFormatted = date.toLocaleTimeString('es-CO', {
     hour:   '2-digit',
+    timeZone: BOGOTA,
     minute: '2-digit',
   })
   return { dateFormatted, timeFormatted }
@@ -36,9 +34,9 @@ export default function AppointmentCard({ appointment, onCancel, onReschedule })
   const { dateFormatted, timeFormatted } = formatDate(appointment.scheduled_at || appointment.scheduledAt)
   const status  = appointment.status || 'pending'
   const doctor  = appointment.doctor_name  || appointment.doctorName  || 'Médico'
-  const specialty = appointment.specialty_name || appointment.specialtyName || ''
+  const specialty = appointment.specialty_name || appointment.specialtyName || appointment.specialty || ''
 
-  const canAct = status === 'confirmed' || status === 'pending'
+  const canAct = isOpenAppointment(appointment)
 
   return (
     <article className="appt-card">
@@ -47,7 +45,7 @@ export default function AppointmentCard({ appointment, onCancel, onReschedule })
           {doctor}
         </strong>
         <span className={`badge badge--${status}`}>
-          {STATUS_LABELS[status] ?? status}
+          {APPOINTMENT_STATUS[status] ?? status}
         </span>
       </div>
 
@@ -56,7 +54,8 @@ export default function AppointmentCard({ appointment, onCancel, onReschedule })
           <span>🩺 {specialty}</span>
         )}
         <span>📅 {dateFormatted}</span>
-        <span>🕐 {timeFormatted}</span>
+        <span>🕐 {timeFormatted}{appointment.duration_minutes ? ` · ${appointment.duration_minutes} min` : ''}</span>
+        {appointment.clinic_name && <span>{appointment.clinic_name}</span>}
         {appointment.notes && (
           <span style={{ color: 'var(--gray-500)', fontStyle: 'italic' }}>
             {appointment.notes}
