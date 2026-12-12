@@ -1,5 +1,5 @@
 /**
- * Seed script — carga datos de prueba en la DB de producción
+ * Seed script — carga datos de prueba en una base local
  * Uso: node seed.js
  */
 require('dotenv').config();
@@ -7,6 +7,12 @@ const bcrypt = require('bcryptjs');
 const { query } = require('./src/config/database');
 
 async function seed() {
+  const destination = process.env.DATABASE_URL && new URL(process.env.DATABASE_URL);
+  if (process.env.NODE_ENV === 'production' || process.env.USE_MOCK_DB === 'true' ||
+      !destination || !['localhost', '127.0.0.1', '[::1]'].includes(destination.hostname)) {
+    throw new Error('El seed requiere PostgreSQL local y NODE_ENV distinto de production.');
+  }
+  const { rows: [clinic] } = await query("SELECT id FROM clinics WHERE slug = 'saludya'");
   console.log('🌱 Iniciando carga de datos de prueba...\n');
 
   // ── 1. ESPECIALIDADES ──────────────────────────────────────────────────────
@@ -40,6 +46,7 @@ async function seed() {
   ];
 
   const userIds = {};
+  const patientIds = {};
   for (const u of users) {
     const hash = await bcrypt.hash(u.password, 10);
     const res = await query(
@@ -50,6 +57,16 @@ async function seed() {
       [u.name, u.email, hash, u.phone, u.role]
     );
     userIds[u.email] = res.rows[0].id;
+    if (u.role === 'admin') await query('UPDATE users SET clinic_id = $1 WHERE id = $2', [clinic.id, userIds[u.email]]);
+    if (u.role === 'patient') {
+      const { rows: [contact] } = await query(
+        `INSERT INTO clinic_patients (clinic_id, user_id, name, email, phone)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (clinic_id, user_id) DO UPDATE SET user_id = EXCLUDED.user_id RETURNING id`,
+        [clinic.id, userIds[u.email], u.name, u.email, u.phone]
+      );
+      patientIds[u.email] = contact.id;
+    }
     console.log(`  ✓ ${u.role.padEnd(7)} | ${u.name} (${u.email})`);
   }
 
@@ -65,7 +82,7 @@ async function seed() {
   const doctorIds = {};
   for (const d of doctorData) {
     const userId = userIds[d.email];
-    const existing = await query('SELECT id FROM doctors WHERE user_id = $1', [userId]);
+    const existing = await query('SELECT id FROM doctors WHERE user_id = $1 AND clinic_id = $2', [userId, clinic.id]);
     let doctorId;
     if (existing.rows.length > 0) {
       doctorId = existing.rows[0].id;
@@ -73,9 +90,9 @@ async function seed() {
         [specMap[d.specialty], d.bio, doctorId]);
     } else {
       const r = await query(
-        `INSERT INTO doctors (user_id, specialty_id, bio, active)
-         VALUES ($1, $2, $3, true) RETURNING id`,
-        [userId, specMap[d.specialty], d.bio]
+        `INSERT INTO doctors (user_id, specialty_id, bio, active, clinic_id)
+         VALUES ($1, $2, $3, true, $4) RETURNING id`,
+        [userId, specMap[d.specialty], d.bio, clinic.id]
       );
       doctorId = r.rows[0].id;
     }
@@ -146,9 +163,10 @@ async function seed() {
 
   for (const a of appointments) {
     await query(
-      `INSERT INTO appointments (patient_id, doctor_id, scheduled_at, status, notes)
-       VALUES ($1, $2, $3, $4, $5)`,
-      [userIds[a.patient], doctorIds[a.doctor], a.at, a.status, a.notes]
+      `INSERT INTO appointments (patient_id, doctor_id, scheduled_at, status, notes, clinic_patient_id, clinic_id, duration_minutes)
+       SELECT $1, $2, $3, $4, $5, $6, $7, 30
+       WHERE NOT EXISTS (SELECT 1 FROM appointments WHERE doctor_id = $2 AND scheduled_at = $3)`,
+      [userIds[a.patient], doctorIds[a.doctor], a.at, a.status, a.notes, patientIds[a.patient], clinic.id]
     );
   }
   console.log('  ✓', appointments.length, 'citas creadas');

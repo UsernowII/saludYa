@@ -13,7 +13,7 @@ const appointmentRoutes = require('./routes/appointments');
 const doctorRoutes      = require('./routes/doctors');
 const adminRoutes       = require('./routes/admin');
 const specialtyRoutes   = require('./routes/specialties');
-const seedRoutes        = require('./routes/seed');
+const clinicRoutes      = require('./routes/clinics');
 
 const app = express();
 
@@ -53,7 +53,7 @@ app.use('/api/appointments', appointmentRoutes);
 app.use('/api/doctors',      doctorRoutes);
 app.use('/api/admin',        adminRoutes);
 app.use('/api/specialties',  specialtyRoutes);
-app.use('/api/seed',         seedRoutes);
+app.use('/api/clinics',      clinicRoutes);
 
 // ─── 404 handler ─────────────────────────────────────────────────────────────
 
@@ -78,14 +78,13 @@ app.use((err, _req, res, _next) => {
 
 // ─── Start server ─────────────────────────────────────────────────────────────
 
-const PORT = process.env.PORT || 3001;
-
-app.listen(PORT, () => {
-  console.log(`\nSaludYa backend running on http://localhost:${PORT}`);
-  console.log(`API docs available at http://localhost:${PORT}/api/docs\n`);
-
-  // Start the daily reminder cron job
-  startReminderJob();
-});
+if (require.main === module) {
+  const port = process.env.PORT || 3001;
+  app.listen(port, () => {
+    console.log(`SaludYa backend running on http://localhost:${port}`);
+    console.log(`API docs available at http://localhost:${port}/api/docs`);
+    startReminderJob();
+  });
+}
 
 module.exports = app;

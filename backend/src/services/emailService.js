@@ -9,35 +9,30 @@ const FROM_EMAIL = process.env.FROM_EMAIL || 'noreply@saludya.co';
 // ─── Core send helper ─────────────────────────────────────────────────────────
 
 /**
- * Send an email using SendGrid when the API key is configured,
- * or log the email to stdout in development mode.
- *
- * @param {{ to: string, subject: string, html: string }} options
- * @returns {Promise<void>}
+ * Return true when SendGrid accepts the message, false when mail is disabled.
+ * Acceptance by the provider is separate from delivery to the inbox.
  */
-async function sendEmail({ to, subject, html }) {
-  if (!process.env.SENDGRID_API_KEY) {
-    // Development fallback — print to console instead of sending
-    console.log('\n────────────────────────────────────────');
-    console.log('[DEV] Email not sent (no SENDGRID_API_KEY configured)');
-    console.log(`  To:      ${to}`);
-    console.log(`  Subject: ${subject}`);
-    console.log(`  Body:\n${html}`);
-    console.log('────────────────────────────────────────\n');
-    return;
-  }
+async function sendEmail({ to, subject, html, trackingSettings }) {
+  if (!process.env.SENDGRID_API_KEY) return false;
 
   const msg = {
     to,
     from: FROM_EMAIL,
     subject,
     html,
+    ...(trackingSettings ? { trackingSettings } : {}),
   };
 
   await sgMail.send(msg);
+  return true;
 }
 
 // ─── Email templates ──────────────────────────────────────────────────────────
+
+function escapeHtml(value) {
+  const escapes = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  return String(value).replace(/[&<>"']/g, (character) => escapes[character]);
+}
 
 function formatDate(isoString) {
   const dt = new Date(isoString);
@@ -73,19 +68,18 @@ async function sendAppointmentConfirmation(patient, appointment, doctor) {
 
       <div style="background-color: #f8fafc; padding: 30px; border: 1px solid #e2e8f0; border-top: none;">
         <h2 style="color: #0f172a;">¡Tu cita está confirmada!</h2>
-        <p>Hola <strong>${patient.name}</strong>,</p>
+        <p>Hola <strong>${escapeHtml(patient.name)}</strong>,</p>
         <p>Tu cita médica ha sido confirmada con los siguientes detalles:</p>
 
         <div style="background-color: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; margin: 20px 0;">
-          <p style="margin: 5px 0;"><strong>Médico:</strong> Dr(a). ${doctor.doctor_name}</p>
-          <p style="margin: 5px 0;"><strong>Especialidad:</strong> ${doctor.specialty}</p>
+          <p style="margin: 5px 0;"><strong>Médico:</strong> ${escapeHtml(doctor.doctor_name)}</p>
+          <p style="margin: 5px 0;"><strong>Especialidad:</strong> ${escapeHtml(doctor.specialty)}</p>
           <p style="margin: 5px 0;"><strong>Fecha y hora:</strong> ${formattedDate}</p>
           <p style="margin: 5px 0;"><strong>N.° de cita:</strong> #${appointment.id}</p>
-          ${appointment.notes ? `<p style="margin: 5px 0;"><strong>Notas:</strong> ${appointment.notes}</p>` : ''}
         </div>
 
         <p style="color: #64748b; font-size: 14px;">
-          Si necesitas cancelar o reprogramar, ingresa a tu cuenta en SaludYa con al menos 2 horas de anticipación.
+          Si necesitas cancelar o reprogramar, consulta tus opciones en SaludYa o comunícate con tu consultorio.
         </p>
       </div>
 
@@ -96,7 +90,7 @@ async function sendAppointmentConfirmation(patient, appointment, doctor) {
     </html>
   `;
 
-  await sendEmail({
+  return sendEmail({
     to: patient.email,
     subject: `Cita confirmada — ${formattedDate}`,
     html,
@@ -124,19 +118,19 @@ async function sendReminder(patient, appointment, doctor) {
 
       <div style="background-color: #f8fafc; padding: 30px; border: 1px solid #e2e8f0; border-top: none;">
         <h2 style="color: #0f172a;">Recuerda tu cita de mañana</h2>
-        <p>Hola <strong>${patient.name}</strong>,</p>
+        <p>Hola <strong>${escapeHtml(patient.name)}</strong>,</p>
         <p>Te recordamos que tienes una cita médica programada para <strong>mañana</strong>:</p>
 
         <div style="background-color: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; margin: 20px 0;">
-          <p style="margin: 5px 0;"><strong>Médico:</strong> Dr(a). ${doctor.doctor_name}</p>
-          <p style="margin: 5px 0;"><strong>Especialidad:</strong> ${doctor.specialty}</p>
+          <p style="margin: 5px 0;"><strong>Médico:</strong> ${escapeHtml(doctor.doctor_name)}</p>
+          <p style="margin: 5px 0;"><strong>Especialidad:</strong> ${escapeHtml(doctor.specialty)}</p>
           <p style="margin: 5px 0;"><strong>Fecha y hora:</strong> ${formattedDate}</p>
           <p style="margin: 5px 0;"><strong>N.° de cita:</strong> #${appointment.id}</p>
         </div>
 
         <p>Por favor llega 10 minutos antes de tu cita.</p>
         <p style="color: #64748b; font-size: 14px;">
-          Si no puedes asistir, cancela o reprograma desde tu cuenta en SaludYa.
+          Si no puedes asistir, cancela o reprograma desde SaludYa o comunícate con tu consultorio.
         </p>
       </div>
 
@@ -147,7 +141,7 @@ async function sendReminder(patient, appointment, doctor) {
     </html>
   `;
 
-  await sendEmail({
+  return sendEmail({
     to: patient.email,
     subject: `Recordatorio: cita médica mañana — ${formattedDate}`,
     html,

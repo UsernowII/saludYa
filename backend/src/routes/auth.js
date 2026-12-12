@@ -4,10 +4,9 @@ const { authenticate } = require('../middlewares/authenticate');
 const {
   register,
   login,
-  forgotPassword,
-  resetPassword,
   me,
 } = require('../controllers/authController');
+const { forgotPassword, resetPassword } = require('../controllers/passwordRecovery');
 
 /**
  * @swagger
@@ -121,7 +120,9 @@ router.post('/login', login);
  *                 format: email
  *     responses:
  *       200:
- *         description: Reset link sent (or silently ignored if email not found)
+ *         description: Generic result regardless of whether an account exists
+ *       503:
+ *         description: Email recovery is not configured
  */
 router.post('/forgot-password', forgotPassword);
 
@@ -144,12 +145,12 @@ router.post('/forgot-password', forgotPassword);
  *                 type: string
  *               password:
  *                 type: string
- *                 minLength: 6
+ *                 minLength: 8
  *     responses:
  *       200:
  *         description: Password updated
  *       400:
- *         description: Invalid or expired token
+ *         description: Invalid, already used, or expired token
  */
 router.post('/reset-password', resetPassword);
 

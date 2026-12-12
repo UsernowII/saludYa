@@ -3,6 +3,7 @@ const router = express.Router();
 const { authenticate, authorize } = require('../middlewares/authenticate');
 const {
   getAvailable,
+  getRebookingAvailability,
   create,
   getMyAppointments,
   cancel,
@@ -85,7 +86,11 @@ router.get('/available', authenticate, getAvailable);
  *               scheduledAt:
  *                 type: string
  *                 format: date-time
- *                 example: "2025-06-15T09:00:00.000Z"
+ *                 example: "2026-12-15T09:00:00-05:00"
+ *                 description: An explicit offset is accepted. Without one the time is interpreted in Bogotá.
+ *               clinicSlug:
+ *                 type: string
+ *                 default: saludya
  *               notes:
  *                 type: string
  *     responses:
@@ -106,9 +111,9 @@ router.post('/', authenticate, authorize('patient'), create);
  *       - bearerAuth: []
  *     responses:
  *       200:
- *         description: Array of appointment records
+ *         description: Appointment records including doctor_id, specialty_id and scheduled_at (an ISO instant)
  */
-router.get('/my', authenticate, getMyAppointments);
+router.get('/my', authenticate, authorize('patient'), getMyAppointments);
 
 /**
  * @swagger
@@ -132,13 +137,13 @@ router.get('/my', authenticate, getMyAppointments);
  *       404:
  *         description: Not found
  */
-router.patch('/:id/cancel', authenticate, cancel);
+router.patch('/:id/cancel', authenticate, authorize('patient'), cancel);
 
 /**
  * @swagger
  * /appointments/{id}/reschedule:
  *   patch:
- *     summary: Reschedule an appointment to a new time slot
+ *     summary: Reschedule an appointment to an available time with the same doctor
  *     tags: [Appointments]
  *     security:
  *       - bearerAuth: []
@@ -159,12 +164,36 @@ router.patch('/:id/cancel', authenticate, cancel);
  *               scheduledAt:
  *                 type: string
  *                 format: date-time
+ *                 example: "2026-12-15T09:00:00-05:00"
  *     responses:
  *       200:
  *         description: Appointment rescheduled
  *       409:
  *         description: New time slot not available
  */
-router.patch('/:id/reschedule', authenticate, reschedule);
+router.patch('/:id/reschedule', authenticate, authorize('patient'), reschedule);
+
+/**
+ * @swagger
+ * /appointments/{id}/availability:
+ *   get:
+ *     summary: Available times for moving an existing appointment owned by the patient
+ *     tags: [Appointments]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: integer }
+ *       - in: query
+ *         name: date
+ *         required: true
+ *         schema: { type: string, format: date }
+ *     responses:
+ *       200:
+ *         description: Alternatives for this appointment's duration and professional
+ *       404:
+ *         description: Appointment not found for this patient
+ */
+router.get('/:id/availability', authenticate, authorize('patient'), getRebookingAvailability);
 
 module.exports = router;

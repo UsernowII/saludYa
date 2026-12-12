@@ -15,10 +15,15 @@ function tokenFor(role = 'patient', id = 1) {
   return jwt.sign({ id, email: 'test@x.com', role }, process.env.JWT_SECRET, { expiresIn: '1h' });
 }
 
+function mockSession(role = 'patient') {
+  return query.mockResolvedValueOnce({ rows: [{ id: 1, email: 'test@x.com', role, session_version: 0 }] });
+}
+
 beforeEach(() => jest.clearAllMocks());
 
 describe('GET /api/appointments/available', () => {
   test('400 — missing query params', async () => {
+    mockSession();
     const res = await request(app)
       .get('/api/appointments/available')
       .set('Authorization', `Bearer ${tokenFor()}`);
@@ -26,6 +31,7 @@ describe('GET /api/appointments/available', () => {
   });
 
   test('200 — returns available slots', async () => {
+    mockSession();
     // Query 1: JOIN doctors + users + specialties + doctor_schedules
     query.mockResolvedValueOnce({
       rows: [{
@@ -58,6 +64,7 @@ describe('GET /api/appointments/available', () => {
 
 describe('POST /api/appointments', () => {
   test('403 — doctors cannot book appointments', async () => {
+    mockSession('doctor');
     const res = await request(app)
       .post('/api/appointments')
       .set('Authorization', `Bearer ${tokenFor('doctor')}`)
@@ -66,6 +73,7 @@ describe('POST /api/appointments', () => {
   });
 
   test('400 — missing required body fields', async () => {
+    mockSession();
     const res = await request(app)
       .post('/api/appointments')
       .set('Authorization', `Bearer ${tokenFor('patient')}`)
@@ -76,6 +84,7 @@ describe('POST /api/appointments', () => {
 
 describe('PATCH /api/appointments/:id/cancel', () => {
   test('404 — appointment not found or not owned by user', async () => {
+    mockSession();
     query.mockResolvedValueOnce({ rows: [] }); // not found
 
     const res = await request(app)
@@ -85,6 +94,7 @@ describe('PATCH /api/appointments/:id/cancel', () => {
   });
 
   test('200 — cancels the appointment', async () => {
+    mockSession();
     query
       .mockResolvedValueOnce({ rows: [{ id: 5, patient_id: 1, status: 'confirmed' }] })
       .mockResolvedValueOnce({ rows: [{ id: 5, status: 'cancelled' }] });

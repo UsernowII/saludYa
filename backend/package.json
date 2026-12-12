@@ -8,11 +8,13 @@
     "test": "jest --runInBand --forceExit",
     "test:unit": "jest __tests__/unit --runInBand --forceExit",
     "test:integration": "jest __tests__/integration --runInBand --forceExit",
-    "test:coverage": "jest --coverage --runInBand --forceExit"
+    "test:coverage": "jest --coverage --runInBand --forceExit",
+    "test:pilot": "node --test test/pilot.test.cjs"
   },
   "jest": {
     "testEnvironment": "node",
     "setupFiles": ["./__tests__/setup.js"],
+    "testMatch": ["**/?(*.)+(spec|test).[jt]s?(x)"],
     "collectCoverageFrom": [
       "src/**/*.js",
       "!src/config/swagger.js",

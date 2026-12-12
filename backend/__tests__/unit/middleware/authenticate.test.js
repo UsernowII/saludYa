@@ -1,4 +1,6 @@
 const jwt = require('jsonwebtoken');
+jest.mock('../../../src/config/database', () => ({ query: jest.fn() }));
+const { query } = require('../../../src/config/database');
 const { authenticate, authorize } = require('../../../src/middlewares/authenticate');
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -21,13 +23,14 @@ function validToken(payload = {}) {
 // ─── authenticate ─────────────────────────────────────────────────────────────
 
 describe('authenticate middleware', () => {
-  test('calls next() and sets req.user when token is valid', () => {
+  test('calls next() and sets req.user when token is valid', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 1, email: 'test@test.com', role: 'patient', session_version: 0 }] });
     const token = validToken();
     const req = { headers: { authorization: `Bearer ${token}` } };
     const res = makeRes();
     const next = jest.fn();
 
-    authenticate(req, res, next);
+    await authenticate(req, res, next);
 
     expect(next).toHaveBeenCalledTimes(1);
     expect(req.user).toMatchObject({ id: 1, email: 'test@test.com', role: 'patient' });

@@ -1,6 +1,6 @@
 -- SaludYa Initial Migration
 -- Run this file against your PostgreSQL database to create the schema.
--- After running this migration, run `npm run seed` to create test data.
+-- Apply 002_clinic_scheduling.sql before running the backend or the optional local seed.
 
 -- Users table
 CREATE TABLE IF NOT EXISTS users (

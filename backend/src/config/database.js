@@ -27,5 +27,20 @@ if (process.env.USE_MOCK_DB === 'true') {
     return result;
   }
 
-  module.exports = { pool, query };
+  async function transaction(run) {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const result = await run(client.query.bind(client));
+      await client.query('COMMIT');
+      return result;
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  module.exports = { pool, query, transaction };
 }

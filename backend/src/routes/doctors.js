@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { close, getAppointmentDetail } = require('../controllers/appointmentController');
 const { authenticate, authorize } = require('../middlewares/authenticate');
 const {
   getMyAppointments,
@@ -7,6 +8,7 @@ const {
   updateSchedule,
   addBlockedDate,
   getBlockedDates,
+  deleteBlockedDate,
 } = require('../controllers/doctorController');
 
 /**
@@ -69,6 +71,10 @@ router.get('/schedule', authenticate, authorize('doctor'), getSchedule);
  *             type: object
  *             required: [schedules]
  *             properties:
+ *               replace:
+ *                 type: boolean
+ *                 default: false
+ *                 description: When true, omitted weekdays are removed and an empty list clears the weekly schedule.
  *               schedules:
  *                 type: array
  *                 items:
@@ -89,6 +95,14 @@ router.get('/schedule', authenticate, authorize('doctor'), getSchedule);
  *                     slotDurationMinutes:
  *                       type: integer
  *                       default: 30
+ *                     breakStart:
+ *                       type: string
+ *                       nullable: true
+ *                       example: "12:00"
+ *                     breakEnd:
+ *                       type: string
+ *                       nullable: true
+ *                       example: "13:00"
  *     responses:
  *       200:
  *         description: Updated schedule entries
@@ -137,5 +151,71 @@ router.post('/blocked-dates', authenticate, authorize('doctor'), addBlockedDate)
  *         description: Array of blocked date records
  */
 router.get('/blocked-dates', authenticate, authorize('doctor'), getBlockedDates);
+
+/**
+ * @swagger
+ * /doctors/blocked-dates/{id}:
+ *   delete:
+ *     summary: Unblock a date belonging to the authenticated doctor
+ *     tags: [Doctors]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       204:
+ *         description: Date unblocked
+ *       404:
+ *         description: No matching blocked date for this doctor
+ */
+router.delete('/blocked-dates/:id', authenticate, authorize('doctor'), deleteBlockedDate);
+
+/**
+ * @swagger
+ * /doctors/appointments/{id}:
+ *   get:
+ *     summary: Get the appointment and contact details for this professional
+ *     tags: [Doctors]
+ *     parameters:
+ *       - { in: path, name: id, required: true, schema: { type: integer } }
+ *     responses:
+ *       200: { description: Appointment detail }
+ *       404: { description: Appointment not found for this professional }
+ */
+router.get('/appointments/:id', authenticate, authorize('doctor'), getAppointmentDetail);
+
+/**
+ * @swagger
+ * /doctors/appointments/{id}/outcome:
+ *   patch:
+ *     summary: Mark an appointment of this professional as completed or no_show after it starts
+ *     tags: [Doctors]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: integer }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [status]
+ *             properties:
+ *               status: { type: string, enum: [completed, no_show] }
+ *     responses:
+ *       200:
+ *         description: Outcome saved
+ *       404:
+ *         description: Appointment not found for this professional
+ *       409:
+ *         description: Appointment has not started or is no longer open
+ */
+router.patch('/appointments/:id/outcome', authenticate, authorize('doctor'), close);
 
 module.exports = router;
